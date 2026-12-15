@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scadenze Reparto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Scadenze reparto</title>
+<style>
+:root{--green:#173b32;--green2:#245849;--bg:#f3f6f4;--card:#fff;--ink:#17231f;--muted:#66736d;--line:#dce5df;--red:#b33a32;--amber:#9a6500}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 24px}header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#d9e8e1;font-size:14px}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px #173b320d}
+h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+label{display:block;font-weight:650;font-size:13px;margin:10px 0 5px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit;background:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:11px;padding:13px 15px;font:700 15px system-ui;cursor:pointer}
+.primary{background:var(--green);color:white;width:100%;margin-top:13px}
+.voice{background:#e5f1eb;color:var(--green);width:100%;margin:0 0 10px}
+.secondary{background:#edf1ee;color:var(--green)}
+.danger{background:#f9e9e7;color:var(--red)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar button{flex:1;min-width:90px;padding:10px 8px;font-size:13px}
+.toolbar .selected{background:var(--green);color:white}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.item strong{display:block;font-size:15px}.meta{font-size:13px;color:var(--muted);margin-top:4px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:4px 8px;background:#edf1ee;color:#42534b;margin-top:6px}
+.tag.soon{background:#fff0d6;color:var(--amber)}.tag.late{background:#f9e4e2;color:var(--red)}
+.actions{display:flex;gap:6px;flex-shrink:0}.actions button{padding:8px 9px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}
+.stats{display:flex;gap:8px}.stat{flex:1;background:#f0f5f2;border-radius:11px;padding:10px}.stat b{display:block;font-size:22px;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 10px 25px}
+@media print{body{background:white}header{background:white;color:black;padding:0 0 12px}header p{color:#444}main{padding:0;max-width:none}.no-print,.entry-card,.filters-card,footer,.actions{display:none!important}.card{box-shadow:none;border:0;padding:0}.item{break-inside:avoid;border:1px solid #bbb}.tag{border:1px solid #999;background:white;color:black}.print-title{display:block!important}}
+.print-title{display:none}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calendar-head strong{font-size:16px;text-transform:capitalize}
+.calendar-head button{padding:9px 12px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekday{text-align:center;font-size:11px;color:var(--muted);font-weight:700;padding:5px 0}
+.calendar-day{min-height:44px;padding:8px 2px;background:#f0f5f2;color:var(--ink);border:1px solid transparent;border-radius:9px;font-size:14px;position:relative}
+.calendar-day.has-items:after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--green)}
+.calendar-day.selected{background:var(--green);color:white}
+.calendar-day.selected:after{background:white}
+.calendar-day.today{border-color:var(--green2);font-weight:800}
+.calendar-day.other{opacity:.35}
+.day-results{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.day-results h3{font-size:15px;margin:0 0 8px}
+.day-entry{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media print{.calendar-card{display:none!important}}
+#dayPrintArea{display:none}
+@media print{body.print-day *{visibility:hidden!important}body.print-day #dayPrintArea,body.print-day #dayPrintArea *{visibility:visible!important}body.print-day #dayPrintArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:18px;color:#111;background:#fff}body.print-day #dayPrintArea h1{font-size:21px;margin:0 0 6px}body.print-day #dayPrintArea p{margin:0 0 16px;color:#444}body.print-day #dayPrintArea .print-day-item{padding:10px 0;border-bottom:1px solid #bbb;break-inside:avoid}body.print-day #dayPrintArea strong{display:block;font-size:15px}body.print-day #dayPrintArea small{font-size:13px;color:#444}}
+</style>
+</head>
+<body>
+<header><h1>📅 Scadenze reparto</h1><p>Registra al volo, controlla le date e stampa il passaggio consegne.</p></header>
+<main>
+<section class="card entry-card no-print">
+<h2>➕ Registra una scadenza</h2>
+<p class="hint">Tocca il campo qui sotto, apri il microfono sulla tastiera Android e detta una frase completa.</p>
+<label for="spoken">Detta prodotto e una o più date</label>
+<input id="spoken" placeholder="Es. Mozzarella, 4 confezioni, scade il 22 dicembre">
+<button class="primary" id="parseBtn">LEGGI LA FRASE</button>
+<p class="hint" id="parseStatus" aria-live="polite">Dopo la dettatura premi “Leggi la frase” e controlla i campi compilati.</p>
+<div id="batchPreview" class="hint" aria-live="polite"></div>
+<div class="row">
+<div><label for="product">Prodotto</label><input id="product" placeholder="Es. Mozzarella 125 g"></div>
+<div><label for="date">Data di scadenza</label><input id="date" type="date"></div>
+</div>
+<label for="qty">Quantità (facoltativa)</label><input id="qty" placeholder="Es. 4 confezioni">
+<label for="note">Nota (facoltativa)</label><input id="note" placeholder="Es. ripiano alto, lotto...">
+<button class="primary" id="saveBtn">SALVA SCADENZA</button>
+</section>
+<section class="card filters-card">
+<h2>Riepilogo</h2>
+<div class="stats"><div class="stat"><b id="total">0</b><span>registrate</span></div><div class="stat"><b id="week">0</b><span>entro 7 giorni</span></div><div class="stat"><b id="fortnight">0</b><span>entro 14 giorni</span></div></div>
+</section>
+<section class="card calendar-card no-print">
+<h2>🗓️ Calendario scadenze</h2>
+<p class="hint">I giorni con un puntino hanno prodotti in scadenza. Tocca una data per vedere l’elenco.</p>
+<div class="calendar-head">
+<button class="secondary" id="prevMonth" aria-label="Mese precedente">‹</button>
+<strong id="monthLabel"></strong>
+<button class="secondary" id="nextMonth" aria-label="Mese successivo">›</button>
+<button class="secondary" id="todayMonth">Oggi</button>
+</div>
+<div class="calendar-grid" id="calendarGrid"></div>
+<div class="day-results" id="dayResults" aria-live="polite"></div>
+</section>
+<section class="card">
+<h2>📋 Elenco scadenze</h2>
+<div class="no-print">
+<div class="toolbar" id="filters">
+<button class="selected" data-filter="all">Tutte</button><button data-filter="7">7 giorni</button><button data-filter="14">14 giorni</button><button data-filter="overdue">Scadute</button>
+</div>
+<input id="search" placeholder="🔎 Cerca un prodotto...">
+<div class="toolbar" style="margin-top:10px">
+<button class="secondary" id="printBtn">🖨️ STAMPA ELENCO</button>
+<button class="secondary" id="exportBtn">⬇️ ESPORTA BACKUP</button>
+<label class="secondary" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0;padding:10px;border-radius:11px;font-size:13px">IMPORTA BACKUP<input id="importFile" type="file" accept=".json,application/json" style="display:none"></label>
+</div>
+</div>
+<div class="print-title"><h2>Passaggio consegne – Scadenze reparto</h2><p>Elenco aggiornato al <span id="printDate"></span></p></div>
+<div id="list"></div>
+</section>
+<footer>I dati restano salvati in questo browser sul telefono. Esporta periodicamente un backup e trasferiscilo se cambi telefono o browser.</footer>
+</main>
+<div id="dayPrintArea" aria-hidden="true"></div>
+<script>
+const $=id=>document.getElementById(id);
+let entries=[]; let filter='all'; let editing=null; let pendingBatch=null;
+let calendarMonth=new Date(); calendarMonth.setDate(1);
+let selectedDay=dateKey(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+try{entries=JSON.parse(localStorage.getItem('scadenzeRepartoV1')||'[]')}catch(e){entries=[]}
+const saveStore=()=>localStorage.setItem('scadenzeRepartoV1',JSON.stringify(entries));
+const today=()=>{let d=new Date();d.setHours(0,0,0,0);return d};
+const days=(s)=>Math.ceil((new Date(s+'T00:00:00')-today())/86400000);
+function render(){
+ const sorted=[...entries].sort((a,b)=>a.date.localeCompare(b.date));
+ $('total').textContent=entries.length;
+ $('week').textContent=entries.filter(x=>days(x.date)>=0&&days(x.date)<=7).length;
+ $('fortnight').textContent=entries.filter(x=>days(x.date)>=0&&days(x.date)<=14).length;
+ $('printDate').textContent=new Date().toLocaleDateString('it-IT');
+ const q=$('search').value.toLowerCase();
+ const shown=sorted.filter(x=>{
+  const d=days(x.date);
+  const ok=filter==='all'||(filter==='7'&&d>=0&&d<=7)||(filter==='14'&&d>=0&&d<=14)||(filter==='overdue'&&d<0);
+  return ok&&(x.product+' '+(x.qty||'')+' '+(x.note||'')).toLowerCase().includes(q);
+ });
+ $('list').innerHTML=shown.length?'':'<div class="empty">Nessuna scadenza in questa vista.</div>';
+ shown.forEach(x=>{
+  const d=days(x.date);let tag=d<0?`SCADUTO da ${Math.abs(d)} gg`:d===0?'SCADE OGGI':`tra ${d} giorni`;
+  const cls=d<0?'late':d<=3?'soon':'';
+  const div=document.createElement('div');div.className='item';
+  const left=document.createElement('div');
+  const strong=document.createElement('strong');strong.textContent=x.product;left.appendChild(strong);
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.date+'T00:00:00').toLocaleDateString('it-IT')+(x.qty?' · '+x.qty:'')+(x.note?' · '+x.note:'');left.appendChild(meta);
+  const badge=document.createElement('span');badge.className='tag '+cls;badge.textContent=tag;left.appendChild(badge);
+  const actions=document.createElement('div');actions.className='actions no-print';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Modifica';edit.onclick=()=>editEntry(x.id);
+  const del=document.createElement('button');del.className='danger';del.textContent='Elimina';del.onclick=()=>{if(confirm('Eliminare questa scadenza?')){entries=entries.filter(y=>y.id!==x.id);saveStore();render();renderCalendar()}};
+  actions.append(edit,del);div.append(left,actions);$('list').appendChild(div);
+ });
+}
+function clearForm(){pendingBatch=null;$('batchPreview').innerHTML='';editing=null;$('spoken').value='';$('product').value='';$('date').value='';$('qty').value='';$('note').value='';$('saveBtn').textContent='SALVA SCADENZA';$('parseStatus').textContent='Pronto per registrare il prossimo prodotto.'}
+function editEntry(id){const x=entries.find(y=>y.id===id);if(!x)return;editing=id;$('product').value=x.product;$('date').value=x.date;$('qty').value=x.qty||'';$('note').value=x.note||'';$('saveBtn').textContent='AGGIORNA SCADENZA';window.scrollTo({top:0,behavior:'smooth'})}
+$('saveBtn').onclick=()=>{
+ const product=$('product').value.trim(),date=$('date').value;
+ if(!product){alert('Inserisci il nome del prodotto.');return}
+ if(pendingBatch && pendingBatch.length>1 && !editing){
+  const now=Date.now();
+  pendingBatch.forEach((item,i)=>entries.push({id:String(now+i),product,date:item.date,qty:item.qty,note:$('note').value.trim()}));
+ } else {
+  if(!date){alert('Inserisci la data di scadenza.');return}
+  const obj={id:editing||String(Date.now()),product,date,qty:$('qty').value.trim(),note:$('note').value.trim()};
+  if(editing)entries=entries.map(x=>x.id===editing?obj:x);else entries.push(obj);
+ }
+ saveStore();clearForm();render();renderCalendar();
+};
+$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));render()});
+$('search').oninput=render;
+$('printBtn').onclick=()=>window.print();
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_scadenze_reparto.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('Importare il backup? Le voci attuali verranno sostituite.')){entries=data;saveStore();render();renderCalendar();alert('Backup importato.')}}catch(err){alert('File di backup non valido.')}e.target.value=''};
+function dateKey(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function renderCalendar(){
+ const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();
+ $('monthLabel').textContent=calendarMonth.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+ const grid=$('calendarGrid');grid.innerHTML='';
+ ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach(w=>{const el=document.createElement('div');el.className='calendar-weekday';el.textContent=w;grid.appendChild(el)});
+ const first=new Date(y,m,1),offset=(first.getDay()+6)%7,daysInMonth=new Date(y,m+1,0).getDate();
+ const prevDays=new Date(y,m,0).getDate();
+ const counts={};entries.forEach(x=>{counts[x.date]=(counts[x.date]||0)+1});
+ for(let i=0;i<42;i++){
+  let day,month=m,year=y,other=false;
+  if(i<offset){day=prevDays-offset+i+1;month=m-1;other=true}
+  else if(i>=offset+daysInMonth){day=i-offset-daysInMonth+1;month=m+1;other=true}
+  else day=i-offset+1;
+  const dt=new Date(y,month,day);year=dt.getFullYear();month=dt.getMonth();
+  const key=dateKey(year,month,day),btn=document.createElement('button');btn.className='calendar-day'+(other?' other':'')+(key===selectedDay?' selected':'')+(key===dateKey(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())?' today':'')+(counts[key]?' has-items':'');
+  btn.textContent=day;btn.setAttribute('aria-label',`${day} ${dt.toLocaleDateString('it-IT',{month:'long'})}${counts[key]?`, ${counts[key]} scadenze`:''}`);
+  btn.onclick=()=>{selectedDay=key;if(other)calendarMonth=new Date(year,month,1);renderCalendar()};grid.appendChild(btn);
+ }
+ const d=new Date(selectedDay+'T00:00:00');$('dayResults').innerHTML='';
+ const heading=document.createElement('h3');heading.textContent='Scadenze del '+d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});$('dayResults').appendChild(heading);
+ const matches=entries.filter(x=>x.date===selectedDay).sort((a,b)=>a.product.localeCompare(b.product));
+ if(!matches.length){const empty=document.createElement('div');empty.className='hint';empty.textContent='Nessun prodotto in scadenza in questa data.';$('dayResults').appendChild(empty)}
+ matches.forEach(x=>{const item=document.createElement('div');item.className='day-entry';item.textContent=x.product+(x.qty?' · '+x.qty:'')+(x.note?' · '+x.note:'');$('dayResults').appendChild(item)});
+ const printDay=document.createElement('button');printDay.className='secondary no-print';printDay.style.marginTop='12px';printDay.textContent='🖨️ STAMPA QUESTO GIORNO';printDay.disabled=!matches.length;printDay.style.opacity=matches.length?'1':'.5';printDay.onclick=()=>printSelectedDay(matches,selectedDay);$('dayResults').appendChild(printDay);
+}
+function printSelectedDay(matches,key){
+ const d=new Date(key+'T00:00:00');
+ const area=$('dayPrintArea');area.innerHTML='';
+ const title=document.createElement('h1');title.textContent='Scadenze reparto';area.appendChild(title);
+ const subtitle=document.createElement('p');subtitle.textContent='Prodotti in scadenza il '+d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});area.appendChild(subtitle);
+ matches.forEach(x=>{const item=document.createElement('div');item.className='print-day-item';const name=document.createElement('strong');name.textContent=x.product;item.appendChild(name);const details=document.createElement('div');details.textContent=[x.qty,x.note].filter(Boolean).join(' · ');if(details.textContent)item.appendChild(details);area.appendChild(item)});
+ document.body.classList.add('print-day');setTimeout(()=>{window.print();const clear=()=>document.body.classList.remove('print-day');document.addEventListener('pointerdown',clear,{once:true});document.addEventListener('keydown',clear,{once:true});},180);
+}
+window.addEventListener('afterprint',()=>{ /* Android può inviare afterprint prima di mostrare l'anteprima: mantieni attiva la modalità giorno. */ });
+
+$('prevMonth').onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar()};
+$('nextMonth').onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar()};
+$('todayMonth').onclick=()=>{const n=new Date();calendarMonth=new Date(n.getFullYear(),n.getMonth(),1);selectedDay=dateKey(n.getFullYear(),n.getMonth(),n.getDate());renderCalendar()};
+function parseSpoken(){
+ const spoken=$('spoken').value.trim();
+ pendingBatch=null;$('batchPreview').innerHTML='';
+ if(!spoken){$('parseStatus').textContent='Prima detta una frase nel campo.';return}
+ const months={gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
+ const monthNames=Object.keys(months).join('|');
+ const dateRe=new RegExp('(?:\\b(\\d{1,2})[\\/\\-](\\d{1,2})(?:[\\/\\-](20\\d{2}))?\\b)|(?:\\b(\\d{1,2})\\s+('+monthNames+')(?:\\s+(20\\d{2}))?\\b)','gi');
+ const matches=[...spoken.matchAll(dateRe)];
+ function cleanProduct(value){
+  return value.replace(/[,:;]+/g,' ').replace(/\b(?:scadenza|scadenze|scade|il|del|una|un|uno|un'altra|un altro|un’altra|un’altro|altra|altro|e)\b/gi,' ').replace(/\s+/g,' ').trim().replace(/[,.]+$/,'');
+ }
+ if(matches.length>1){
+  const product=cleanProduct(spoken.slice(0,matches[0].index));
+  const currentYear=new Date().getFullYear();
+  const batch=matches.map(m=>{
+   let day,month,year;
+   if(m[1]){day=Number(m[1]);month=Number(m[2]);year=Number(m[3]||currentYear)}
+   else{day=Number(m[4]);month=months[m[5].toLowerCase()];year=Number(m[6]||currentYear)}
+   const check=new Date(year,month-1,day);
+   if(!m[3]&&!m[6]&&check<today()){year++}
+   const valid=month>=1&&month<=12&&day>=1&&day<=new Date(year,month,0).getDate();
+   return {date:valid?`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`:'',qty:''};
+  });
+  if(product&&batch.every(x=>x.date)){
+   pendingBatch=batch;
+   $('product').value=product.charAt(0).toUpperCase()+product.slice(1);
+   $('date').value=batch[0].date;$('qty').value='';
+   $('saveBtn').textContent=`SALVA ${batch.length} SCADENZE`;
+   const list=document.createElement('div');
+   const intro=document.createElement('strong');intro.textContent=`Ho riconosciuto ${batch.length} date per ${$('product').value}:`;list.appendChild(intro);
+   batch.forEach(item=>{const line=document.createElement('div');line.textContent=new Date(item.date+'T00:00:00').toLocaleDateString('it-IT');list.appendChild(line)});
+   $('batchPreview').replaceChildren(list);
+   $('parseStatus').textContent='Controlla le date riconosciute e premi SALVA.';
+   return;
+  }
+  $('parseStatus').textContent='Ho trovato più date, ma non riesco a identificare con certezza il prodotto o una delle date. Controlla la frase.';
+  return;
+ }
+ // Compatibilità con il normale inserimento di una sola scadenza.
+ let work=spoken,date=null;
+ const numeric=work.match(/\b([0-3]?\d)[\/\-]([01]?\d)(?:[\/\-](20\d{2}))?\b/);
+ if(numeric){let day=+numeric[1],m=+numeric[2],y=+(numeric[3]||new Date().getFullYear());if(!numeric[3]&&new Date(y,m-1,day)<today())y++;date=`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;work=work.replace(numeric[0],' ')}
+ else {const named=work.toLowerCase().match(new RegExp('\\b([0-3]?\\d)\\s+('+monthNames+')\\b'));if(named){let day=+named[1],m=months[named[2]],y=new Date().getFullYear();if(new Date(y,m-1,day)<today())y++;date=`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;work=work.replace(named[0],' ')}}
+ work=cleanProduct(work);$('qty').value='';
+ $('product').value=work.charAt(0).toUpperCase()+work.slice(1);if(date)$('date').value=date;
+ $('saveBtn').textContent=editing?'AGGIORNA SCADENZA':'SALVA SCADENZA';
+ $('parseStatus').textContent=date?'Ho compilato prodotto e data: controlla e salva.':'Non ho trovato una data chiara: controlla la frase e inserisci la data nel campo apposito.';
+}
+$('parseBtn').onclick=parseSpoken;
+$('spoken').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();parseSpoken()}});
+render();renderCalendar();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
